@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>加载动画 · Visual Coding SVG 与动画 · 中等</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="page-head">
+      <h1>数据加载过程 · 加载动画</h1>
+      <p class="sub">环形描边随进度伸缩并旋转，连接、鉴权、取数、渲染四段按中位耗时逐段填满</p>
+    </header>
+
+    <section class="card" id="loader" data-state="paused">
+      <div class="figure" id="figure">
+        <svg id="stage-svg" class="stage-svg" viewBox="0 0 880 300" role="img" aria-label="数据加载进度：环形描边与四段阶段条">
+          <g id="ring-layer" transform="translate(150 170)"></g>
+          <g id="bar-layer"></g>
+        </svg>
+        <div id="tip" class="tip" role="tooltip" hidden></div>
+      </div>
+      <div class="controls">
+        <button id="btn-play" type="button">播放</button>
+        <button id="btn-pause" type="button">暂停</button>
+        <button id="btn-replay" type="button">重播</button>
+        <span class="status" id="status" aria-live="polite">已暂停</span>
+      </div>
+    </section>
+
+    <p class="page-foot">悬停阶段条可看阶段名与耗时。耗时数据由 tools/seedstages.py 合成（种子 20261223），不是真实接口耗时。</p>
+  </main>
+
+  <noscript>本页需要启用 JavaScript 才能播放加载动画。</noscript>
+
+  <script src="src/ringloader.js"></script>
+  <script src="src/stagebar.js"></script>
+  <script src="src/pauseframe.js"></script>
+</body>
+</html>

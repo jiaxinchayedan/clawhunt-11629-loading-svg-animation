@@ -1,0 +1,13 @@
+stage,label,attempt,ms
+connect,连接,1,800
+connect,连接,2,520
+connect,连接,3,540
+auth,鉴权,1,760
+auth,鉴权,2,770
+auth,鉴权,3,800
+fetch,取数,1,2400
+fetch,取数,2,2050
+fetch,取数,3,2350
+render,渲染,1,1210
+render,渲染,2,1650
+render,渲染,3,1410

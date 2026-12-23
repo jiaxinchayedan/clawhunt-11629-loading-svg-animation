@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="340" viewBox="0 0 880 340"
+     font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <title>终态参考图：数据加载过程加载动画（自绘）</title>
+  <desc>自绘终态：环形描边闭合、百分比 100%、连接、鉴权、取数、渲染四段阶段条全部填满。</desc>
+
+  <rect x="0" y="0" width="880" height="340" fill="#0b1220"/>
+  <rect x="0.5" y="0.5" width="879" height="299" rx="14" fill="#111a2e" stroke="#24324d"/>
+
+  <!-- 环形：轨道 + 闭合描边 -->
+  <g transform="translate(150 170)">
+    <circle id="ring-track" cx="0" cy="0" r="100" fill="none" stroke="#1f2b45" stroke-width="16"/>
+    <circle id="ring-arc" cx="0" cy="0" r="100" fill="none" stroke="#38bdf8" stroke-width="16"/>
+    <text x="0" y="8" text-anchor="middle" font-size="46" font-weight="700" fill="#f8fafc">100%</text>
+    <text x="0" y="40" text-anchor="middle" font-size="15" fill="#93a4bd">加载完成</text>
+  </g>
+
+  <!-- 阶段条：条宽按各阶段中位耗时分配（540 × 28，圆角 8） -->
+  <text x="300" y="128" font-size="14" fill="#93a4bd">阶段进度 · 条宽按各阶段中位耗时分配</text>
+  <text x="840" y="128" text-anchor="end" font-size="14" fill="#e5edf7">累计 5070 ms / 5070 ms</text>
+
+  <defs>
+    <clipPath id="bar-clip">
+      <rect x="300" y="150" width="540" height="28" rx="8" ry="8"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#bar-clip)">
+    <rect class="seg" data-stage="connect" x="300" y="150" width="57.51" height="28" fill="#38bdf8"/>
+    <rect class="seg" data-stage="auth" x="357.51" y="150" width="82.01" height="28" fill="#a78bfa"/>
+    <rect class="seg" data-stage="fetch" x="439.52" y="150" width="250.30" height="28" fill="#34d399"/>
+    <rect class="seg" data-stage="render" x="689.82" y="150" width="150.18" height="28" fill="#fbbf24"/>
+  </g>
+
+  <g font-size="14" fill="#e5edf7" text-anchor="middle">
+    <text x="328.76" y="202">连接</text>
+    <text x="398.52" y="202">鉴权</text>
+    <text x="564.67" y="202">取数</text>
+    <text x="764.91" y="202">渲染</text>
+  </g>
+  <g font-size="12" fill="#93a4bd" text-anchor="middle">
+    <text x="328.76" y="220">540 ms</text>
+    <text x="398.52" y="220">770 ms</text>
+    <text x="564.67" y="220">2350 ms</text>
+    <text x="764.91" y="220">1410 ms</text>
+  </g>
+
+  <text x="20" y="326" font-size="13" fill="#93a4bd">终态参考图（自绘）：环形描边闭合、百分比 100%、四段阶段条全部填满</text>
+</svg>
