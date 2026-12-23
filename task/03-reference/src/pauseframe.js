@@ -1,32 +1,48 @@
 /*
  * pauseframe.js —— 手写。
- * 冻结帧控制器：把环形与四段填充共五条 Web Animations API 动画当成一条时间轴，
- * 播放、暂停、重播、定位都作用在全部动画上；读数（百分比、累计时长、当前阶段）
- * 每一帧从动画的 currentTime 取值，暂停后停在当前帧不动。
- * 悬停阶段段时在下方弹出提示框，写阶段名与中位耗时。
+ * 冻结帧控制器：把入场、环形、辉光、阶段条（填充、头部标记、状态图标、标签）全部
+ * Web Animations API 动画当成一条时间轴，播放、暂停、重播、定位都作用在全部动画上；
+ * 读数（百分比、累计时长、当前阶段）每一帧从动画的 currentTime 取值，暂停后停在当前帧不动。
+ * 悬停或键盘聚焦阶段段时，在该段上方弹出提示框，写阶段名、中位耗时与三次采样。
  */
 (function (global) {
   'use strict';
 
+  var EXPO_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
   var data = global.LOAD_STAGES;
   var stages = data.stages;
   var total = data.totalMs;
 
-  var root = document.getElementById('loader');
+  var stageEl = document.getElementById('stage');
   var figure = document.getElementById('figure');
   var tip = document.getElementById('tip');
+  var tipName = document.getElementById('tip-name');
+  var tipMedian = document.getElementById('tip-median');
+  var tipSamples = document.getElementById('tip-samples');
   var statusEl = document.getElementById('status');
+  var elapsedEl = document.getElementById('elapsed');
   var btnPlay = document.getElementById('btn-play');
   var btnPause = document.getElementById('btn-pause');
   var btnReplay = document.getElementById('btn-replay');
 
   var ring = global.RingLoader.create(document.getElementById('ring-layer'));
   var bar = global.StageBar.create(document.getElementById('bar-layer'), stages, total);
-  var anims = [ring.anim].concat(bar.anims);
+
+  // 入场：每次播放都从同一起点开始，整台先快后慢落位；是时间轴时间的纯函数
+  var entrance = stageEl.animate([
+    { transform: 'translateY(10px) scale(0.988)', easing: EXPO_OUT },
+    { transform: 'translateY(0px) scale(1)', offset: 700 / total },
+    { transform: 'translateY(0px) scale(1)', offset: 1 }
+  ], { duration: total, fill: 'both', easing: 'linear' });
+  entrance.pause();
+  entrance.currentTime = 0;
+
+  var anims = ring.anims.concat(bar.anims, [entrance]);
 
   var STATE_TEXT = { playing: '播放中', paused: '已暂停', finished: '已完成' };
   var state = 'paused';
   var rafId = 0;
+  var tipIndex = -1;
 
   function clamp(value, lo, hi) {
     return Math.min(hi, Math.max(lo, value));
@@ -53,12 +69,14 @@
     var index = stageIndexAt(t);
     ring.setProgress(progress);
     ring.setReadout(Math.round(progress * 100) + '%', done ? '加载完成' : stages[index].label + '中');
-    bar.setElapsed(Math.round(t), total);
-    bar.setActive(done ? -1 : index);
+    var elapsed = '累计 ' + Math.round(t) + ' ms / ' + total + ' ms';
+    if (elapsedEl.textContent !== elapsed) {
+      elapsedEl.textContent = elapsed;
+    }
   }
 
   function renderState() {
-    root.setAttribute('data-state', state);
+    stageEl.setAttribute('data-state', state);
     statusEl.textContent = STATE_TEXT[state];
     btnPlay.disabled = state === 'playing';
     btnPause.disabled = state !== 'playing';
@@ -111,7 +129,7 @@
   }
 
   function pause() {
-    // 先读出点击这一刻的时间，再把五条动画都钉在这个时间上：
+    // 先读出点击这一刻的时间，再把全部动画都钉在这个时间上：
     // 只调 pause() 的话，动画要到下一帧才定住，会比读数多走一帧。
     var t = now();
     anims.forEach(function (anim) {
@@ -150,20 +168,12 @@
   btnPause.addEventListener('click', pause);
   btnReplay.addEventListener('click', replay);
 
-  // —— 悬停提示框 ——
-  var tipIndex = -1;
-
+  // —— 悬停 / 键盘聚焦提示框 ——
   function showTip(index) {
     var stage = stages[index];
-    tip.textContent = '';
-    var main = document.createElement('div');
-    main.className = 'tip-main';
-    main.textContent = stage.label + ' · 中位 ' + stage.medianMs + ' ms';
-    var sub = document.createElement('div');
-    sub.className = 'tip-sub';
-    sub.textContent = '采样 ' + stage.samplesMs.length + ' 次：' + stage.samplesMs.join(' / ') + ' ms';
-    tip.appendChild(main);
-    tip.appendChild(sub);
+    tipName.textContent = stage.label;
+    tipMedian.textContent = stage.medianMs + ' ms';
+    tipSamples.textContent = stage.samplesMs.join(' / ') + ' ms';
     tip.hidden = false;
     tipIndex = index;
     placeTip(index);
@@ -174,11 +184,11 @@
     var firstTrack = bar.segs[0].track.getBoundingClientRect();
     var lastTrack = bar.segs[bar.segs.length - 1].track.getBoundingClientRect();
     var figRect = figure.getBoundingClientRect();
-    var width = tip.getBoundingClientRect().width;
+    var box = tip.getBoundingClientRect();
     var centerX = hit.left + hit.width / 2;
-    var left = clamp(centerX - width / 2, firstTrack.left, lastTrack.right - width);
+    var left = clamp(centerX - box.width / 2, firstTrack.left, lastTrack.right - box.width);
     tip.style.left = (left - figRect.left) + 'px';
-    tip.style.top = (hit.bottom + 8 - figRect.top) + 'px';
+    tip.style.top = (hit.top - 10 - box.height - figRect.top) + 'px';
     tip.style.setProperty('--arrow-x', (centerX - left) + 'px');
   }
 

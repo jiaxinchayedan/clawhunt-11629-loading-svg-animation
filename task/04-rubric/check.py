@@ -60,15 +60,9 @@ REQUIRED_FILES = [
 ]
 STAGE_NAMES = ["connect", "auth", "fetch", "render"]
 
-# —— 规范取值（出自 01-brief/需求原文.md 的 R1、R2）——
-RING_RADIUS = 100.0
-RING_STROKE = 16.0
+# —— 规范取值：一律从 01-brief/需求原文.md 的 R1、R2 解析，本文件不另写一份 ——
 RING_START_DEG = -90.0
 RING_SWEEP_DEG = 720.0
-BAR_WIDTH = 540.0
-BAR_HEIGHT = 28.0
-PCT_FONT_PX = 46.0
-SEG_HEX = ["#38bdf8", "#a78bfa", "#34d399", "#fbbf24"]
 SCENE = "加载动画"
 KIND = "Visual Coding SVG 与动画"
 LEVEL = "中等"
@@ -76,6 +70,75 @@ SAMPLE_LICENSE = "本单样本许可"
 LICENSE_STATEMENT = ("上述自拟、自绘、自写的素材与代码按「本单样本许可」授权：授权委托方用于 AI 模型训练与评测，允许改写加工；"
                      "样本仅供委托方评测与训练，不转售，不向第三方再分发。")
 SOURCES = ("脚本合成", "自绘", "自写")
+
+
+def parse_spec():
+    """从需求原文解析规范取值；解析不到就抛错。"""
+    text = BRIEF.read_text(encoding="utf-8")
+
+    def num(pattern):
+        m = re.search(pattern, text)
+        if not m:
+            raise ValueError(f"需求原文里找不到 {pattern}")
+        return float(m.group(1))
+
+    def color(pattern):
+        m = re.search(pattern, text)
+        if not m:
+            raise ValueError(f"需求原文里找不到 {pattern}")
+        return m.group(1).upper()
+
+    glow = re.search(r"在\s*([\d.]+)–([\d.]+)\s*之间呼吸", text)
+    gradient = re.search(r"渐变（`(#[0-9A-Fa-f]{6})`\s*→\s*`(#[0-9A-Fa-f]{6})`）", text)
+    if not glow or not gradient:
+        raise ValueError("需求原文里找不到辉光范围或描边渐变")
+    return {
+        "radius": num(r"同半径\s*(\d+)"),
+        "stroke": num(r"同线宽\s*(\d+)"),
+        "track_color": color(r"轨道颜色\s*`(#[0-9A-Fa-f]{6})`"),
+        "ground": color(r"底色\s*`(#[0-9A-Fa-f]{6})`"),
+        "track_contrast": num(r"对比度不低于\s*([\d.]+):1"),
+        "gradient": [gradient.group(1).upper(), gradient.group(2).upper()],
+        "glow_blur": num(r"高斯模糊\s*(\d+)"),
+        "glow_range": [float(glow.group(1)), float(glow.group(2))],
+        "tick_count": int(num(r"环外\s*(\d+)\s*道刻度")),
+        "tick_inner": num(r"内缘半径\s*(\d+)"),
+        "tick_minor": num(r"短刻度外缘\s*(\d+)"),
+        "tick_major": num(r"长刻度外缘\s*(\d+)"),
+        "tick_every": int(num(r"每\s*(\d+)\s*道一道长刻度")),
+        "tick_minor_color": color(r"短刻度\s*`(#[0-9A-Fa-f]{6})`"),
+        "tick_major_color": color(r"长刻度\s*`(#[0-9A-Fa-f]{6})`"),
+        "tick_major_contrast": num(r"长刻度对底色的对比度不低于\s*([\d.]+):1"),
+        "bar_width": num(r"条宽之和\s*(\d+)"),
+        "bar_height": num(r"条高\s*(\d+)"),
+        "bar_radius": num(r"圆角\s*(\d+)"),
+        "bar_gap": num(r"段间留缝\s*(\d+)"),
+        "accent": color(r"填充色是强调色\s*`(#[0-9A-Fa-f]{6})`"),
+        "pct_font": num(r"字号\s*(\d+)px"),
+        "strip_gap": num(r"间距不小于\s*(\d+)"),
+    }
+
+
+try:
+    SPEC = parse_spec()
+    SPEC_ERROR = ""
+except Exception as exc:  # noqa: BLE001 - 需求原文缺失或被改坏时，判据会带着原因记 FAIL
+    SPEC = None
+    SPEC_ERROR = f"{type(exc).__name__}: {exc}"
+
+
+def spec():
+    if SPEC is None:
+        raise ValueError("需求原文的规范值解析失败：" + SPEC_ERROR)
+    return SPEC
+
+
+RING_RADIUS = SPEC["radius"] if SPEC else float("nan")
+RING_STROKE = SPEC["stroke"] if SPEC else float("nan")
+BAR_WIDTH = SPEC["bar_width"] if SPEC else float("nan")
+BAR_HEIGHT = SPEC["bar_height"] if SPEC else float("nan")
+BAR_GAP = SPEC["bar_gap"] if SPEC else float("nan")
+PCT_FONT_PX = SPEC["pct_font"] if SPEC else float("nan")
 
 NAMES = {
     "S1": "目录与清单文件齐全",
@@ -116,6 +179,8 @@ SNAPSHOT_JS = """
     return { x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height };
   };
   const arc = byId('ring-arc');
+  const glow = byId('ring-glow');
+  const track = byId('ring-track');
   const cs = getComputedStyle(arc);
   const m = new DOMMatrixReadOnly(cs.transform);
   const names = ['connect', 'auth', 'fetch', 'render'];
@@ -125,10 +190,13 @@ SNAPSHOT_JS = """
     plays: anims.map((a) => a.playState),
     dash: cs.strokeDasharray.split(/[ ,]+/).map(parseFloat),
     angle: Math.atan2(m.b, m.a) * 180 / Math.PI,
+    arcOpacity: parseFloat(cs.opacity),
+    glowOpacity: parseFloat(getComputedStyle(glow).opacity),
+    glowVisibility: getComputedStyle(glow).visibility,
     pct: byId('pct').textContent,
     now: byId('stage-now').textContent,
     elapsed: byId('elapsed').textContent,
-    state: byId('loader').getAttribute('data-state'),
+    state: byId('stage').getAttribute('data-state'),
     status: byId('status').textContent,
     playDisabled: byId('btn-play').disabled,
     pauseDisabled: byId('btn-pause').disabled,
@@ -143,8 +211,18 @@ SNAPSHOT_JS = """
       const st = getComputedStyle(el);
       return { stage: s, css: parseFloat(st.width), height: parseFloat(st.height), box: box(el) };
     }),
-    ring: box(arc),
+    ring: box(track),
     ringR: parseFloat(arc.getAttribute('r')),
+    ringStroke: parseFloat(getComputedStyle(track).strokeWidth),
+    ticks: box(byId('ring-ticks')),
+    head: box(byId('bar-head')),
+    strips: Array.from(byId('stagebar').querySelectorAll('.seg-strip')).map((g) => (
+      Array.from(g.querySelectorAll('circle')).map((c) => ({
+        box: box(c),
+        fill: getComputedStyle(c).fill,
+        median: c.classList.contains('is-median')
+      }))
+    )),
     pctBox: box(byId('pct')),
     nowBox: box(byId('stage-now')),
     controls: box(document.querySelector('.controls')),
@@ -172,6 +250,28 @@ STATIC_JS = """
     canvasLike: document.querySelectorAll('canvas, img, image').length,
     arc: { strokeWidth: cs(arc).strokeWidth, linecap: cs(arc).strokeLinecap, fill: cs(arc).fill, r: arc.getAttribute('r') },
     track: { strokeWidth: cs(track).strokeWidth, fill: cs(track).fill, r: track.getAttribute('r') },
+    arcStroke: cs(arc).stroke,
+    arcStops: [byId('arc-stop-from').getAttribute('stop-color'), byId('arc-stop-to').getAttribute('stop-color')],
+    ticks: byId('ring-ticks').children.length,
+    tickLines: Array.from(byId('ring-ticks').children).map((l) => ({
+      major: l.classList.contains('is-major'),
+      y1: parseFloat(l.getAttribute('y1')),
+      y2: parseFloat(l.getAttribute('y2'))
+    })),
+    trackStroke: cs(track).stroke,
+    minorTickStroke: cs(byId('ring-ticks').children[1]).stroke,
+    majorTickStroke: cs(byId('ring-ticks').children[0]).stroke,
+    ground: cs(document.body).backgroundColor,
+    ink: cs(byId('pct')).fill,
+    rx: names.map((s) => cs(byId('track-' + s)).rx),
+    glowBlur: parseFloat(byId('arc-glow').querySelector('feGaussianBlur').getAttribute('stdDeviation')),
+    glowKeyframes: (() => {
+      const a = byId('ring-glow').getAnimations().find((x) => x.effect.getKeyframes().some((k) => k.opacity !== undefined));
+      if (!a) { return null; }
+      const v = a.effect.getKeyframes().map((k) => parseFloat(k.opacity));
+      return [Math.min.apply(null, v), Math.max.apply(null, v)];
+    })(),
+    headExists: !!byId('bar-head'),
     pctFontSize: cs(byId('pct')).fontSize,
     fontFamily: cs(document.body).fontFamily,
     fillColors: names.map((s) => cs(byId('fill-' + s)).fill),
@@ -246,6 +346,19 @@ def hex_to_rgb(value):
     return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))
 
 
+def contrast_ratio(fg, bg):
+    """两种 sRGB 颜色的对比度（WCAG 公式）。"""
+    def lum(rgb):
+        parts = []
+        for c in rgb:
+            v = c / 255
+            parts.append(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4)
+        return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+
+    a, b = lum(fg), lum(bg)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
 def load_stages():
     """从 CSV 独立算出各阶段中位数与累计区间，不读页面里的数据。"""
     with open(CSV_PATH, encoding="utf-8", newline="") as fh:
@@ -264,6 +377,7 @@ def load_stages():
             "stage": key,
             "label": group[0]["label"],
             "samples": samples,
+            "raw": [int(r["ms"]) for r in group],
             "median": median,
             "start": start,
             "end": start + median,
@@ -392,6 +506,51 @@ def parse_rubric():
     return groups, items
 
 
+def parse_rubric_spec():
+    """从 rubric.md 的 V2 达标条件里解析规范取值，键名与 parse_spec() 对应。"""
+    _groups, items = parse_rubric()
+    line = items["V2"]["fields"]["达标条件"]
+
+    def num(pattern):
+        m = re.search(pattern, line)
+        if not m:
+            raise ValueError(f"V2 达标条件里找不到 {pattern}")
+        return float(m.group(1))
+
+    def color(pattern):
+        m = re.search(pattern, line)
+        if not m:
+            raise ValueError(f"V2 达标条件里找不到 {pattern}")
+        return m.group(1).upper()
+
+    contrasts = [float(x) for x in re.findall(r"对比度不低于\s*([\d.]+):1", line)]
+    stops = re.search(r"色标为\s*(#[0-9A-Fa-f]{6})\s*与\s*(#[0-9A-Fa-f]{6})", line)
+    if len(contrasts) < 2 or not stops:
+        raise ValueError("V2 达标条件里找不到对比度或渐变色标")
+    return {
+        "radius": num(r"线宽\s*\d+px、圆头线帽、无填充、半径\s*(\d+)"),
+        "stroke": num(r"线宽\s*(\d+)px"),
+        "track_color": color(r"轨道颜色\s*(#[0-9A-Fa-f]{6})"),
+        "track_contrast": contrasts[0],
+        "gradient": [stops.group(1).upper(), stops.group(2).upper()],
+        "glow_blur": num(r"高斯模糊\s*(\d+)"),
+        "tick_count": num(r"环外\s*(\d+)\s*道刻度"),
+        "tick_inner": num(r"内缘半径\s*(\d+)"),
+        "tick_minor": num(r"短刻度外缘\s*(\d+)"),
+        "tick_major": num(r"长刻度外缘\s*(\d+)"),
+        "tick_every": num(r"每\s*(\d+)\s*道一道长刻度"),
+        "tick_major_color": color(r"长刻度颜色\s*(#[0-9A-Fa-f]{6})"),
+        "tick_major_contrast": contrasts[1],
+        "bar_height": num(r"每段高\s*(\d+)px"),
+        "bar_radius": num(r"圆角\s*(\d+)px"),
+        "bar_width": num(r"条宽之和\s*(\d+)"),
+        "bar_gap": num(r"留缝\s*(\d+)px"),
+        "pct_font": num(r"字号\s*(\d+)px"),
+        "accent": color(r"强调色\s*(#[0-9A-Fa-f]{6})"),
+        "strip_gap": num(r"间距不小于\s*(\d+)px"),
+    }
+
+
 def check_s2():
     brief = read_text(BRIEF)
     brief_rs = sorted(set(re.findall(r"^###\s*R(\d+)\s", brief, re.M)), key=int)
@@ -430,9 +589,27 @@ def check_s2():
     uncovered = sorted(set(brief_rs) - covered, key=int)
     if uncovered:
         problems.append(f"rubric 没有覆盖 R{uncovered}")
+    # 规范取值三方比对里的「rubric」一端：rubric V2 写的值必须与需求原文解析出的值一致
+    spec_bad = []
+    rubric_spec = None
+    if SPEC is None:
+        spec_bad.append("需求原文规范值解析失败：" + SPEC_ERROR)
+    else:
+        try:
+            rubric_spec = parse_rubric_spec()
+        except Exception as exc:  # noqa: BLE001
+            rubric_spec = None
+            spec_bad.append(f"rubric V2 规范值解析失败：{type(exc).__name__}: {exc}")
+        if rubric_spec:
+            for key, value in rubric_spec.items():
+                if value != SPEC[key]:
+                    spec_bad.append(f"{key}: rubric={value} 需求原文={SPEC[key]}")
+    if spec_bad:
+        problems.append("规范值不一致：" + "；".join(spec_bad))
     ok = not problems
     measured = (f"需求 R{brief_rs}；rubric 视觉 {counts['视觉']} 功能 {counts['功能']} 定量 {counts['定量']}，共 {len(items)} 条；"
-                f"未覆盖需求={['R' + r for r in uncovered] or '无'}；问题={problems or '无'}")
+                f"未覆盖需求={['R' + r for r in uncovered] or '无'}；"
+                f"规范值 rubric 对需求原文={len(rubric_spec or {})} 项，不一致={spec_bad or '无'}；问题={problems or '无'}")
     return ok, measured
 
 
@@ -462,18 +639,24 @@ def check_s4(static):
 # ———————————————————— 页面判据 ————————————————————
 
 def bar_scale(snap):
-    """SVG 用户单位 → 渲染像素的比例，用阶段条渲染总宽除以规范总宽 540。"""
-    rendered = snap["tracks"][-1]["box"]["r"] - snap["tracks"][0]["box"]["x"]
+    """SVG 用户单位 → 渲染像素的比例，用四段轨道的渲染宽度之和除以需求原文里的条宽之和。"""
+    rendered = sum(t["box"]["w"] for t in snap["tracks"])
     return rendered / BAR_WIDTH
 
 
-def ring_geometry(snap, scale):
-    cx = (snap["ring"]["x"] + snap["ring"]["r"]) / 2
-    cy = (snap["ring"]["y"] + snap["ring"]["b"]) / 2
-    outer = (snap["ringR"] + RING_STROKE / 2) * scale
-    inner = (snap["ringR"] - RING_STROKE / 2) * scale
-    outer_box = {"x": cx - outer, "y": cy - outer, "r": cx + outer, "b": cy + outer}
-    return cx, cy, inner, outer_box
+def ring_geometry(snap):
+    """环形圆心、内圈半径与外框全部从 DOM 量出来。
+
+    圆心取轨道圆的包围盒中心（描边带虚线，包围盒会随进度变，不能用）；
+    内圈半径 = 轨道半径减半个线宽，按轨道包围盒量出的缩放换算；
+    外框取刻度组的包围盒（刻度改长改短，外框跟着变）。
+    """
+    track = snap["ring"]
+    cx = (track["x"] + track["r"]) / 2
+    cy = (track["y"] + track["b"]) / 2
+    scale = track["w"] / (2 * snap["ringR"])
+    inner = (snap["ringR"] - snap["ringStroke"] / 2) * scale
+    return cx, cy, inner, snap["ticks"]
 
 
 def seek(page, ms):
@@ -483,9 +666,9 @@ def seek(page, ms):
 
 
 def wait_finished(page):
-    """等五条动画都自然播完，再留一点时间让页面把状态归位。"""
+    """等全部动画都自然播完，再留一点时间让页面把状态归位。"""
     page.wait_for_function(
-        "() => document.getAnimations().length === 5 && document.getAnimations().every((a) => a.playState === 'finished')",
+        "() => document.getAnimations().length >= 5 && document.getAnimations().every((a) => a.playState === 'finished')",
         timeout=30000)
     page.wait_for_timeout(200)
 
@@ -498,7 +681,7 @@ def is_done(snap):
 
 
 def is_fresh_start(snap, total):
-    """刚点完播放或重播：五条动画都在跑，时间从 0 起算，读数与该时刻一致。"""
+    """刚点完播放或重播：全部动画都在跑，时间从 0 起算，读数与该时刻一致。"""
     t = min(snap["times"])
     return (all(p == "running" for p in snap["plays"]) and snap["state"] == "playing"
             and 50.0 <= t <= 1200.0 and snap["pct"] != "100%"
@@ -506,18 +689,16 @@ def is_fresh_start(snap, total):
 
 
 def tip_matches(stage, snap):
-    """提示框可见，文本含阶段名、「中位 N ms」与三次采样值。"""
-    text = snap["tip"]["text"]
-    want = f"{stage['label']} · 中位 {stage['median']} ms"
-    m = re.search(r"采样\s*3\s*次：([\d\s/]+)\s*ms", text)
-    shown = sorted(int(v) for v in m.group(1).split("/")) if m else []
-    return not snap["tip"]["hidden"] and want in text and shown == stage["samples"]
+    """提示框可见，三行文本：阶段名；中位耗时 N ms；三次采样 a / b / c ms（按 CSV 里的采样顺序）。"""
+    text = re.sub(r"\s+", "", snap["tip"]["text"])
+    want_median = f"中位耗时{stage['median']}ms"
+    want_samples = "三次采样" + "/".join(str(v) for v in stage["raw"]) + "ms"
+    return not snap["tip"]["hidden"] and stage["label"] in text and want_median in text and want_samples in text
 
 
 def measure_v1(snap):
     """量一次布局，返回 (是否达标, 实测文字, 横向滚动宽度/视口宽)。"""
-    scale = bar_scale(snap)
-    cx, cy, inner, ring_box = ring_geometry(snap, scale)
+    cx, cy, inner, ring_box = ring_geometry(snap)
     bar = union([t["box"] for t in snap["tracks"]])
     ctl = snap["controls"]
     view = snap["view"]
@@ -531,7 +712,7 @@ def measure_v1(snap):
     disjoint = not hits(ring_box, bar) and not hits(ring_box, ctl) and not hits(bar, ctl)
     in_ring = far <= inner
     ok = no_h_scroll and on_screen and disjoint and in_ring
-    measured = (f"环形{box_str(ring_box)}、阶段条{box_str(bar)}、按钮区{box_str(ctl)} 都在视口内={on_screen}，"
+    measured = (f"环形（刻度包围盒）{box_str(ring_box)}、阶段条{box_str(bar)}、控件区{box_str(ctl)} 都在视口内={on_screen}，"
                 f"两两不相交={disjoint}，读数最远角距圆心 {far:.1f}px ≤ 内圈半径 {inner:.1f}px={in_ring}")
     return ok, measured, f"{view['scrollW']}/{view['clientW']}"
 
@@ -549,33 +730,89 @@ def check_v1(page, total):
 
 
 def check_v2(page, static):
+    """规范取值三方比对里的「页面实测」一端：实测值对需求原文解析出的规范值。"""
+    s = spec()
     css = re.sub(r"/\*.*?\*/", "", read_text(REF / "assets" / "style.css"), flags=re.S)
     snap = page.evaluate(SNAPSHOT_JS)
+    scale = bar_scale(snap)
     arc = static["arc"]
     track = static["track"]
-    ring_ok = (arc["strokeWidth"] == "16px" and arc["linecap"] == "round" and arc["fill"] == "none"
-               and track["strokeWidth"] == "16px" and track["fill"] == "none"
-               and arc["r"] == "100" and track["r"] == "100")
+    stroke_px = f"{s['stroke']:.0f}px"
+    radius = f"{s['radius']:.0f}"
+    ring_ok = (arc["strokeWidth"] == stroke_px and arc["linecap"] == "round" and arc["fill"] == "none"
+               and track["strokeWidth"] == stroke_px and track["fill"] == "none"
+               and arc["r"] == radius and track["r"] == radius
+               and static["arcStroke"].replace('"', "") == "url(#arc-grad)"
+               and [c.upper() for c in static["arcStops"]] == s["gradient"])
+    ground = parse_rgb(static["ground"])
+    track_rgb = parse_rgb(static["trackStroke"])
+    minor_rgb = parse_rgb(static["minorTickStroke"])
+    major_rgb = parse_rgb(static["majorTickStroke"])
+    track_contrast = contrast_ratio(track_rgb, ground)
+    major_contrast = contrast_ratio(major_rgb, ground)
+    track_ok = track_rgb == hex_to_rgb(s["track_color"]) and track_contrast >= s["track_contrast"]
+    ticks = static["tickLines"]
+    major_idx = [i for i, t in enumerate(ticks) if t["major"]]
+    tick_ok = (len(ticks) == s["tick_count"] and major_idx == list(range(0, s["tick_count"], s["tick_every"]))
+               and all(t["y1"] == -s["tick_inner"] for t in ticks)
+               and all(t["y2"] == -s["tick_minor"] for t in ticks if not t["major"])
+               and all(t["y2"] == -s["tick_major"] for t in ticks if t["major"])
+               and minor_rgb == hex_to_rgb(s["tick_minor_color"])
+               and major_rgb == hex_to_rgb(s["tick_major_color"]) and major_contrast >= s["tick_major_contrast"])
+    lo, hi = s["glow_range"]
+    kf = static["glowKeyframes"]
+    glow_ok = static["glowBlur"] == s["glow_blur"] and kf is not None and kf[0] >= lo - 1e-6 and kf[1] <= hi + 1e-6
     widths = [t["css"] for t in snap["tracks"]]
     heights = [t["height"] for t in snap["tracks"]]
-    bar_ok = abs(sum(widths) - BAR_WIDTH) <= 0.01 and all(abs(h - BAR_HEIGHT) <= 0.01 for h in heights)
-    font_ok = static["pctFontSize"] == "46px"
+    gaps = [round(snap["tracks"][i + 1]["box"]["x"] - snap["tracks"][i]["box"]["r"], 3) for i in range(3)]
+    radius_px = f"{s['bar_radius']:.0f}px"
+    bar_ok = (abs(sum(widths) - s["bar_width"]) <= 0.01 and all(abs(h - s["bar_height"]) <= 0.01 for h in heights)
+              and all(abs(g / scale - s["bar_gap"]) <= 0.01 for g in gaps)
+              and all(r == radius_px for r in static["rx"]))
+    font_ok = static["pctFontSize"] == f"{s['pct_font']:.0f}px"
     colors = [parse_rgb(c) for c in static["fillColors"]]
-    color_ok = colors == [hex_to_rgb(h) for h in SEG_HEX]
+    color_ok = colors == [hex_to_rgb(s["accent"])] * 4
+    head_ok = static["headExists"]
+    ink = parse_rgb(static["ink"])
+    strip_bad = []
+    min_gap = None
+    for stage_name, dots in zip(STAGE_NAMES, snap["strips"]):
+        if len(dots) != 3 or sum(1 for d in dots if d["median"]) != 1:
+            strip_bad.append(f"{stage_name} 点数或中位数个数不对")
+            continue
+        for d in dots:
+            want = ink if d["median"] else ground
+            if parse_rgb(d["fill"]) != want:
+                strip_bad.append(f"{stage_name} {'中位数' if d['median'] else '采样'}点填充不对")
+        centers = sorted((d["box"]["x"] + d["box"]["r"]) / 2 for d in dots)
+        for a, b in zip(centers, centers[1:]):
+            gap = (b - a) / scale
+            min_gap = gap if min_gap is None else min(min_gap, gap)
+            if gap < s["strip_gap"] - 0.01:
+                strip_bad.append(f"{stage_name} 点距 {gap:.2f} 小于 {s['strip_gap']}")
+    strip_ok = not strip_bad
     family = static["fontFamily"]
     family_ok = family.strip().startswith("system-ui") and "@font-face" not in css and "url(" not in css
-    ok = ring_ok and bar_ok and font_ok and color_ok and family_ok
-    measured = (f"环形 strokeWidth={arc['strokeWidth']} linecap={arc['linecap']} fill={arc['fill']} r={arc['r']}；"
-                f"阶段条 宽和={sum(widths):.3f} 高={heights}；百分比字号={static['pctFontSize']}；"
+    ok = (ring_ok and track_ok and tick_ok and glow_ok and bar_ok and font_ok and color_ok
+          and head_ok and strip_ok and family_ok)
+    measured = (f"环形 strokeWidth={arc['strokeWidth']} linecap={arc['linecap']} fill={arc['fill']} r={arc['r']} "
+                f"stroke={static['arcStroke']} 色标={static['arcStops']}；轨道色={static['trackStroke']} 对底色 {track_contrast:.2f}:1；"
+                f"刻度 {len(ticks)} 道、长刻度 {len(major_idx)} 道、长刻度色={static['majorTickStroke']} 对底色 {major_contrast:.2f}:1；"
+                f"辉光模糊={static['glowBlur']} 关键帧不透明度={kf}；"
+                f"阶段条 宽和={sum(widths):.3f} 高={heights} 圆角={static['rx']} 段间缝={gaps}；百分比字号={static['pctFontSize']}；"
                 f"填充色={static['fillColors']}；字体族首项={family.split(',')[0].strip()}，@font-face/url()={'无' if '@font-face' not in css and 'url(' not in css else '有'}")
+    measured += f"；头部标记存在={head_ok}；采样点最小间距={min_gap}；采样点问题={strip_bad or '无'}"
     return ok, measured
 
 
 def check_f1(page, total):
-    circumference = 2 * math.pi * RING_RADIUS
+    s = spec()
+    circumference = 2 * math.pi * s["radius"]
     rows = []
     worst_dash = 0.0
     worst_angle = 0.0
+    glows = []
+    zero_hidden = None
     for p in (0.0, 0.25, 0.5, 0.75, 1.0):
         snap = seek(page, p * total)
         dash = snap["dash"][0]
@@ -583,9 +820,18 @@ def check_f1(page, total):
         expect_angle = (RING_START_DEG + RING_SWEEP_DEG * p) % 360.0
         worst_dash = max(worst_dash, abs(dash - expect_dash))
         worst_angle = max(worst_angle, ang_diff(snap["angle"], expect_angle))
+        glows.append(snap["glowOpacity"])
+        if p == 0.0:
+            zero_hidden = snap["arcOpacity"] == 0 and snap["glowVisibility"] == "hidden"
         rows.append(f"{int(p * 100)}%:描边 {dash:.2f}/{expect_dash:.2f}px, 朝向 {snap['angle']:.2f}°")
-    ok = worst_dash <= 0.5 and worst_angle <= 0.05
-    measured = "；".join(rows) + f"；描边最大偏差 {worst_dash:.3f}px，朝向最大偏差 {worst_angle:.4f}°"
+    for ms in (400, 800, 1200, 1600, 2000):  # 辉光呼吸的一个多周期
+        if ms < total:
+            glows.append(seek(page, ms)["glowOpacity"])
+    lo, hi = s["glow_range"]
+    glow_ok = min(glows) >= lo - 0.002 and max(glows) <= hi + 0.002 and max(glows) - min(glows) >= 0.05
+    ok = worst_dash <= 0.5 and worst_angle <= 0.05 and bool(zero_hidden) and glow_ok
+    measured = ("；".join(rows) + f"；描边最大偏差 {worst_dash:.3f}px，朝向最大偏差 {worst_angle:.4f}°；"
+                f"0% 时描边与辉光都不显示={zero_hidden}；辉光不透明度 {min(glows):.3f}–{max(glows):.3f}（规范 {lo}–{hi}）")
     return ok, measured
 
 
@@ -604,6 +850,7 @@ def check_f2(page, stages, total):
     max_partial = 0
     bad = []
     rows = []
+    head_rows = []
     for t in stage_times(stages):
         snap = seek(page, t)
         partial = 0
@@ -616,13 +863,23 @@ def check_f2(page, stages, total):
                 bad.append(f"t={t:g} {s['stage']} 宽 {fill['css']:.3f}≠{expect:.3f}")
             if 0.05 < fill["css"] < full - 0.05:
                 partial += 1
+        # 头部标记：落在当前填充前沿的右侧 0–12 px 内
+        index = next((i for i, st in enumerate(stages) if t < st["end"]), len(stages) - 1)
+        lead = snap["fills"][index]["box"]["r"]
+        head_x = (snap["head"]["x"] + snap["head"]["r"]) / 2
+        head_rows.append((t, head_x, head_x - lead))
+        if not 0 <= head_x - lead <= 12:
+            bad.append(f"t={t:g} 头部标记偏离填充前沿 {head_x - lead:.2f}px")
         max_partial = max(max_partial, partial)
         spread = max(snap["times"]) - min(snap["times"])
         worst_spread = max(worst_spread, spread)
         rows.append(f"t={t:g}:{[round(f['css'], 2) for f in snap['fills']]}")
+    if any(b[1] < a[1] - 1e-6 for a, b in zip(head_rows, head_rows[1:])):
+        bad.append("头部标记没有随进度前移")
     ok = not bad and max_partial <= 1 and worst_spread <= 1.0
     measured = ("；".join(rows) + f"；同时增长的段数最多 {max_partial}；宽度最大偏差 {worst:.3f}px；"
-                f"五条动画时间差最大 {worst_spread:.3f}ms；不符={bad or '无'}")
+                f"头部标记相对填充前沿 {[round(h[2], 1) for h in head_rows]}px；"
+                f"全部 {len(snap['times'])} 条动画时间差最大 {worst_spread:.3f}ms；不符={bad or '无'}")
     return ok, measured
 
 
@@ -631,17 +888,21 @@ def check_f3(page, total):
 
     def frozen(snap):
         return (round(snap["angle"], 4), [round(v, 4) for v in snap["dash"]], [round(f["css"], 4) for f in snap["fills"]],
-                snap["pct"], snap["elapsed"], [round(v, 4) for v in snap["times"]])
+                snap["pct"], snap["elapsed"], [round(v, 4) for v in snap["times"]], round(snap["glowOpacity"], 4))
 
     page.evaluate("window.LoadPage.replay()")
-    page.wait_for_function("() => document.getAnimations().length === 5 && document.getAnimations()[0].currentTime >= 1000",
+    page.wait_for_function("() => document.getAnimations().length >= 5 && document.getAnimations()[0].currentTime >= 1000",
                            timeout=30000)
     page.click("#btn-pause")
     page.wait_for_timeout(150)
     a = page.evaluate(SNAPSHOT_JS)
     page.wait_for_timeout(250)
     b = page.evaluate(SNAPSHOT_JS)
-    frozen_ok = frozen(a) == frozen(b) and all(p == "paused" for p in b["plays"]) and b["state"] == "paused"
+    page.wait_for_timeout(600)
+    g = page.evaluate(SNAPSHOT_JS)
+    glow_same = round(a["glowOpacity"], 4) == round(b["glowOpacity"], 4) == round(g["glowOpacity"], 4)
+    frozen_ok = (frozen(a) == frozen(b) == frozen(g) and glow_same
+                 and all(p == "paused" for p in g["plays"]) and g["state"] == "paused")
     page.click("#btn-play")
     page.wait_for_timeout(300)
     c = page.evaluate(SNAPSHOT_JS)
@@ -677,8 +938,9 @@ def check_f3(page, total):
     idle_ok = first_idle == 0 and second_idle == 0
     restart_ok = is_fresh_start(again, total) and is_fresh_start(replayed, total)
     ok = frozen_ok and running_ok and follow_ok and done_ok and idle_ok and restart_ok
-    measured = (f"暂停 t={a['times'][0]:.1f}ms 两次读数相同={frozen(a) == frozen(b)}（朝向 {a['angle']:.2f}°、描边 {a['dash'][0]:.2f}px、"
-                f"条宽 {[round(f['css'], 2) for f in a['fills']]}、{a['pct']}）；续播 t={t:.1f}ms 前进 {advance:.1f}ms，"
+    measured = (f"暂停 t={a['times'][0]:.1f}ms 三次读数相同={frozen(a) == frozen(b) == frozen(g)}（朝向 {a['angle']:.2f}°、描边 {a['dash'][0]:.2f}px、"
+                f"条宽 {[round(f['css'], 2) for f in a['fills']]}、{a['pct']}）；辉光不透明度 {a['glowOpacity']:.3f}/{b['glowOpacity']:.3f}/{g['glowOpacity']:.3f} "
+                f"相隔 600ms 相同={glow_same}；续播 t={t:.1f}ms 前进 {advance:.1f}ms，"
                 f"running={all(p == 'running' for p in c['plays'])}；与进度偏差 描边 {dash_err:.2f}px、朝向 {angle_err:.2f}°、已填 {filled_err:.2f}px；"
                 f"第 1 次播完 状态={first['state']}/{first['status']} 播放按钮可用={not first['playDisabled']} "
                 f"300ms 内新请求帧={first_idle}；播完点播放 t={min(again['times']):.1f}ms 读数 {again['pct']}；"
@@ -702,8 +964,7 @@ def hover_all(page, stages):
 def check_v3(page, stages, total):
     seek(page, stages[1]["end"])
     hovers, _after = hover_all(page, stages)
-    scale = bar_scale(hovers[0][1])
-    _cx, _cy, _inner, ring_box = ring_geometry(hovers[0][1], scale)
+    _cx, _cy, _inner, ring_box = ring_geometry(hovers[0][1])
     bar = union([t["box"] for t in hovers[0][1]["tracks"]])
     ctl = hovers[0][1]["controls"]
     view = hovers[0][1]["view"]
@@ -762,15 +1023,14 @@ def check_q1(page, stages, total):
     for k in range(1, len(stages) + 1):
         cum = stages[k - 1]["end"]
         snap = seek(page, cum)
-        bar = union([t["box"] for t in snap["tracks"]])
-        total_px = bar["r"] - bar["x"]
+        total_px = sum(t["box"]["w"] for t in snap["tracks"])
         filled_px = sum(f["box"]["w"] for f in snap["fills"])
         expect_px = cum / total * total_px
         diff = abs(filled_px - expect_px)
         worst = max(worst, diff)
         rows.append(f"前{k}段 {filled_px:.2f}/{expect_px:.2f}px")
     ok = worst <= 1.0
-    measured = "；".join(rows) + f"；条总宽 {total_px:.2f}px；最大偏差 {worst:.3f}px"
+    measured = "；".join(rows) + f"；四段条宽之和 {total_px:.2f}px；最大偏差 {worst:.3f}px"
     return ok, measured
 
 

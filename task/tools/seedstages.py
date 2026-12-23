@@ -57,7 +57,11 @@ RING_JS_TEMPLATE = r"""/*
     totalMs: __TOTAL__
   };
 
-  var RING = { radius: 100, strokeWidth: 16, startDeg: -90, sweepDeg: 720 };
+  var RING = {
+    cx: 464, cy: 171, radius: 132, strokeWidth: 20, startDeg: -90, sweepDeg: 720,
+    tickCount: 60, tickInner: 150, tickMinor: 156, tickMajor: 161,
+    pctY: 12, nowY: 42, glowPeriod: 1600
+  };
 
   function el(name, attrs, text) {
     var node = document.createElementNS(SVG_NS, name);
@@ -71,28 +75,77 @@ RING_JS_TEMPLATE = r"""/*
   }
 
   function create(layer) {
+    var total = LOAD_STAGES.totalMs;
+    var defs = el('defs', {});
+    var grad = el('linearGradient', { id: 'arc-grad', x1: '0%', y1: '0%', x2: '100%', y2: '100%' });
+    grad.appendChild(el('stop', { id: 'arc-stop-from', offset: '0%', 'stop-color': '#6C93FF' }));
+    grad.appendChild(el('stop', { id: 'arc-stop-to', offset: '100%', 'stop-color': '#2456E8' }));
+    var blur = el('filter', { id: 'arc-glow', filterUnits: 'userSpaceOnUse', x: -230, y: -230, width: 460, height: 460 });
+    blur.appendChild(el('feGaussianBlur', { stdDeviation: 7 }));
+    defs.appendChild(grad);
+    defs.appendChild(blur);
+
+    var g = el('g', { transform: 'translate(' + RING.cx + ' ' + RING.cy + ')' });
+    var ticks = el('g', { id: 'ring-ticks', 'class': 'ring-ticks' });
+    for (var i = 0; i < RING.tickCount; i += 1) {
+      var major = i % 5 === 0;
+      ticks.appendChild(el('line', {
+        'class': major ? 'ring-tick is-major' : 'ring-tick',
+        x1: 0, y1: -RING.tickInner, x2: 0, y2: -(major ? RING.tickMajor : RING.tickMinor),
+        transform: 'rotate(' + (i * 360 / RING.tickCount) + ')'
+      }));
+    }
     var track = el('circle', { id: 'ring-track', 'class': 'ring-track', cx: 0, cy: 0, r: RING.radius });
-    var arc = el('circle', { id: 'ring-arc', 'class': 'ring-arc', cx: 0, cy: 0, r: RING.radius });
-    var pct = el('text', { id: 'pct', 'class': 'pct', x: 0, y: 8, 'text-anchor': 'middle' }, '0%');
-    var now = el('text', { id: 'stage-now', 'class': 'stage-now', x: 0, y: 40, 'text-anchor': 'middle' }, '');
-    layer.appendChild(track);
-    layer.appendChild(arc);
-    layer.appendChild(pct);
-    layer.appendChild(now);
+    var glow = el('circle', { id: 'ring-glow', 'class': 'ring-glow', cx: 0, cy: 0, r: RING.radius, filter: 'url(#arc-glow)' });
+    var arc = el('circle', { id: 'ring-arc', 'class': 'ring-arc', cx: 0, cy: 0, r: RING.radius, stroke: 'url(#arc-grad)' });
+    var pct = el('text', { id: 'pct', 'class': 'pct', x: 0, y: RING.pctY, 'text-anchor': 'middle' }, '0%');
+    var now = el('text', { id: 'stage-now', 'class': 'stage-now', x: 0, y: RING.nowY, 'text-anchor': 'middle' }, '');
+    g.appendChild(ticks);
+    g.appendChild(track);
+    g.appendChild(glow);
+    g.appendChild(arc);
+    g.appendChild(pct);
+    g.appendChild(now);
+    layer.appendChild(defs);
+    layer.appendChild(g);
 
     var circumference = 2 * Math.PI * RING.radius;
     var c = circumference.toFixed(3);
     var endDeg = RING.startDeg + RING.sweepDeg;
-    var anim = arc.animate([
-      { strokeDasharray: '0 ' + c, transform: 'rotate(' + RING.startDeg + 'deg)' },
-      { strokeDasharray: c + ' 0', transform: 'rotate(' + endDeg + 'deg)' }
-    ], { duration: LOAD_STAGES.totalMs, fill: 'both', easing: 'linear' });
-    anim.pause();
-    anim.currentTime = 0;
+    var options = { duration: total, fill: 'both', easing: 'linear' };
+
+    function animateArc(node) {
+      // 描边长度（stroke-dasharray）与朝向（rotate）由同一条动画按进度驱动
+      var a = node.animate([
+        { strokeDasharray: '0 ' + c, transform: 'rotate(' + RING.startDeg + 'deg)' },
+        { strokeDasharray: c + ' 0', transform: 'rotate(' + endDeg + 'deg)' }
+      ], options);
+      a.pause();
+      a.currentTime = 0;
+      return a;
+    }
+    var anim = animateArc(arc);
+    var glowArc = animateArc(glow);
+
+    // 辉光随时间轴轻微呼吸（周期约 1.6 秒），是时间轴时间的纯函数，暂停即冻结
+    var breath = [];
+    var steps = 48;
+    for (var k = 0; k <= steps; k += 1) {
+      var offset = k / steps;
+      breath.push({
+        opacity: (0.28 + 0.07 * Math.sin(2 * Math.PI * offset * total / RING.glowPeriod)).toFixed(3),
+        offset: offset
+      });
+    }
+    var glowBreath = glow.animate(breath, options);
+    glowBreath.pause();
+    glowBreath.currentTime = 0;
 
     function setProgress(progress) {
       // 进度为 0 时圆头线帽会画出一个点，这里直接隐藏描边
-      arc.style.opacity = progress > 0 ? '1' : '0';
+      var visible = progress > 0 ? '1' : '0';
+      arc.style.opacity = visible;
+      glow.style.visibility = progress > 0 ? 'visible' : 'hidden';
     }
 
     function setReadout(percentText, stageText) {
@@ -106,6 +159,7 @@ RING_JS_TEMPLATE = r"""/*
 
     return {
       anim: anim,
+      anims: [anim, glowArc, glowBreath],
       arc: arc,
       circumference: circumference,
       setProgress: setProgress,

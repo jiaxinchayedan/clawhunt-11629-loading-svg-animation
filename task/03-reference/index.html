@@ -8,29 +8,38 @@
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-  <main class="page">
-    <header class="page-head">
-      <h1>数据加载过程 · 加载动画</h1>
-      <p class="sub">环形描边随进度伸缩并旋转，连接、鉴权、取数、渲染四段按中位耗时逐段填满</p>
+  <main class="stage" id="stage" data-state="paused">
+    <header class="stage-head">
+      <h1>数据加载过程</h1>
+      <p class="elapsed" id="elapsed">累计 0 ms / 0 ms</p>
     </header>
 
-    <section class="card" id="loader" data-state="paused">
-      <div class="figure" id="figure">
-        <svg id="stage-svg" class="stage-svg" viewBox="0 0 880 300" role="img" aria-label="数据加载进度：环形描边与四段阶段条">
-          <g id="ring-layer" transform="translate(150 170)"></g>
-          <g id="bar-layer"></g>
-        </svg>
-        <div id="tip" class="tip" role="tooltip" hidden></div>
+    <div class="figure" id="figure">
+      <svg id="stage-svg" class="stage-svg" viewBox="0 0 928 560" role="img" aria-label="数据加载进度：环形描边与四段阶段条">
+        <g id="ring-layer"></g>
+        <g id="bar-layer"></g>
+      </svg>
+      <div id="tip" class="tip" role="tooltip" hidden>
+        <p class="tip-name" id="tip-name"></p>
+        <p class="tip-row"><span>中位耗时</span><b id="tip-median"></b></p>
+        <p class="tip-row"><span>三次采样</span><b id="tip-samples"></b></p>
       </div>
-      <div class="controls">
+    </div>
+
+    <div class="controls">
+      <div class="control-group" role="group" aria-label="播放控制">
         <button id="btn-play" type="button">播放</button>
         <button id="btn-pause" type="button">暂停</button>
         <button id="btn-replay" type="button">重播</button>
-        <span class="status" id="status" aria-live="polite">已暂停</span>
       </div>
-    </section>
+      <p class="status" id="status" aria-live="polite">已暂停</p>
+      <p class="legend">
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle class="key-sample" cx="5" cy="5" r="3.5"/></svg>三次采样
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle class="key-median" cx="5" cy="5" r="4"/></svg>中位数
+      </p>
+    </div>
 
-    <p class="page-foot">悬停阶段条可看阶段名与耗时。耗时数据由 tools/seedstages.py 合成（种子 20261223），不是真实接口耗时。</p>
+    <p class="foot">耗时数据由 tools/seedstages.py 合成（种子 20261223），不是真实接口耗时。</p>
   </main>
 
   <noscript>本页需要启用 JavaScript 才能播放加载动画。</noscript>

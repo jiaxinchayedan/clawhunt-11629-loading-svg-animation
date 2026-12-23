@@ -8,7 +8,7 @@
 
 | 路径 | 内容 |
 | --- | --- |
-| `task/01-brief/需求原文.md` | 原始需求：四轮沟通与 R1–R6 |
+| `task/01-brief/需求原文.md` | 原始需求：五轮沟通与 R1–R6 |
 | `task/02-inputs/` | 输入素材：阶段耗时 CSV、终态参考图 |
 | `task/03-reference/` | 参考成品：可运行页面与构建启动说明 |
 | `task/04-rubric/` | 验收 rubric 与判定脚本 |

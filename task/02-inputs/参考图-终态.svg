@@ -1,48 +1,135 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="340" viewBox="0 0 880 340"
-     font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="928" height="712" viewBox="0 0 928 712" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">
   <title>终态参考图：数据加载过程加载动画（自绘）</title>
-  <desc>自绘终态：环形描边闭合、百分比 100%、连接、鉴权、取数、渲染四段阶段条全部填满。</desc>
-
-  <rect x="0" y="0" width="880" height="340" fill="#0b1220"/>
-  <rect x="0.5" y="0.5" width="879" height="299" rx="14" fill="#111a2e" stroke="#24324d"/>
-
-  <!-- 环形：轨道 + 闭合描边 -->
-  <g transform="translate(150 170)">
-    <circle id="ring-track" cx="0" cy="0" r="100" fill="none" stroke="#1f2b45" stroke-width="16"/>
-    <circle id="ring-arc" cx="0" cy="0" r="100" fill="none" stroke="#38bdf8" stroke-width="16"/>
-    <text x="0" y="8" text-anchor="middle" font-size="46" font-weight="700" fill="#f8fafc">100%</text>
-    <text x="0" y="40" text-anchor="middle" font-size="15" fill="#93a4bd">加载完成</text>
-  </g>
-
-  <!-- 阶段条：条宽按各阶段中位耗时分配（540 × 28，圆角 8） -->
-  <text x="300" y="128" font-size="14" fill="#93a4bd">阶段进度 · 条宽按各阶段中位耗时分配</text>
-  <text x="840" y="128" text-anchor="end" font-size="14" fill="#e5edf7">累计 5070 ms / 5070 ms</text>
-
+  <desc>自绘终态：环形描边闭合、百分比 100%、连接、鉴权、取数、渲染四段阶段条全部填满并打勾。</desc>
+  <rect x="0" y="0" width="928" height="712" fill="#F3F4F6"/>
+  <!-- 页眉：标题一行，右侧为累计时长 -->
+  <text x="0" y="30" font-size="20" font-weight="550" fill="#15181D">数据加载过程</text>
+  <text x="928" y="30" text-anchor="end" font-size="15" fill="#4A525D">累计 5070 ms / 5070 ms</text>
+  <!-- 环形：刻度、轨道、辉光、闭合描边、读数（颜色与刻度长短取自页面终态） -->
   <defs>
-    <clipPath id="bar-clip">
-      <rect x="300" y="150" width="540" height="28" rx="8" ry="8"/>
-    </clipPath>
+    <linearGradient id="arc-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6C93FF"/>
+      <stop offset="100%" stop-color="#2456E8"/>
+    </linearGradient>
+    <filter id="arc-glow" filterUnits="userSpaceOnUse" x="-230" y="-230" width="460" height="460">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
   </defs>
-  <g clip-path="url(#bar-clip)">
-    <rect class="seg" data-stage="connect" x="300" y="150" width="57.51" height="28" fill="#38bdf8"/>
-    <rect class="seg" data-stage="auth" x="357.51" y="150" width="82.01" height="28" fill="#a78bfa"/>
-    <rect class="seg" data-stage="fetch" x="439.52" y="150" width="250.30" height="28" fill="#34d399"/>
-    <rect class="seg" data-stage="render" x="689.82" y="150" width="150.18" height="28" fill="#fbbf24"/>
+  <g transform="translate(464 221)">
+    <g id="ring-ticks">
+      <line x1="0" y1="-150" x2="0" y2="-161" stroke="#7F8895" stroke-width="1.5" transform="rotate(0)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(6)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(12)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(18)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(24)"/>
+      <line x1="0" y1="-150" x2="0" y2="-161" stroke="#7F8895" stroke-width="1.5" transform="rotate(30)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(36)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(42)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(48)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(54)"/>
+      <line x1="0" y1="-150" x2="0" y2="-161" stroke="#7F8895" stroke-width="1.5" transform="rotate(60)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(66)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(72)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(78)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(84)"/>
+      <line x1="0" y1="-150" x2="0" y2="-161" stroke="#7F8895" stroke-width="1.5" transform="rotate(90)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(96)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(102)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(108)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(114)"/>
+      <line x1="0" y1="-150" x2="0" y2="-161" stroke="#7F8895" stroke-width="1.5" transform="rotate(120)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(126)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(132)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(138)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(144)"/>
+      <line x1="0" y1="-150" x2="0" y2="-161" stroke="#7F8895" stroke-width="1.5" transform="rotate(150)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(156)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(162)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(168)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(174)"/>
+      <line x1="0" y1="-150" x2="0" y2="-161" stroke="#7F8895" stroke-width="1.5" transform="rotate(180)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(186)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(192)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(198)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(204)"/>
+      <line x1="0" y1="-150" x2="0" y2="-161" stroke="#7F8895" stroke-width="1.5" transform="rotate(210)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(216)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(222)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(228)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(234)"/>
+      <line x1="0" y1="-150" x2="0" y2="-161" stroke="#7F8895" stroke-width="1.5" transform="rotate(240)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(246)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(252)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(258)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(264)"/>
+      <line x1="0" y1="-150" x2="0" y2="-161" stroke="#7F8895" stroke-width="1.5" transform="rotate(270)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(276)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(282)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(288)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(294)"/>
+      <line x1="0" y1="-150" x2="0" y2="-161" stroke="#7F8895" stroke-width="1.5" transform="rotate(300)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(306)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(312)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(318)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(324)"/>
+      <line x1="0" y1="-150" x2="0" y2="-161" stroke="#7F8895" stroke-width="1.5" transform="rotate(330)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(336)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(342)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(348)"/>
+      <line x1="0" y1="-150" x2="0" y2="-156" stroke="#A3ABB7" stroke-width="1" transform="rotate(354)"/>
+    </g>
+    <circle id="ring-track" cx="0" cy="0" r="132" fill="none" stroke="#C2C9D4" stroke-width="20"/>
+    <circle id="ring-glow" cx="0" cy="0" r="132" fill="none" stroke="#2456E8" stroke-width="20" stroke-linecap="round" opacity="0.28" filter="url(#arc-glow)"/>
+    <circle id="ring-arc" cx="0" cy="0" r="132" fill="none" stroke="url(#arc-grad)" stroke-width="20" stroke-linecap="round"/>
+    <text x="0" y="12" text-anchor="middle" font-size="60" font-weight="500" fill="#15181D">100%</text>
+    <text x="0" y="42" text-anchor="middle" font-size="16" fill="#4A525D">加载完成</text>
   </g>
-
-  <g font-size="14" fill="#e5edf7" text-anchor="middle">
-    <text x="328.76" y="202">连接</text>
-    <text x="398.52" y="202">鉴权</text>
-    <text x="564.67" y="202">取数</text>
-    <text x="764.91" y="202">渲染</text>
-  </g>
-  <g font-size="12" fill="#93a4bd" text-anchor="middle">
-    <text x="328.76" y="220">540 ms</text>
-    <text x="398.52" y="220">770 ms</text>
-    <text x="564.67" y="220">2350 ms</text>
-    <text x="764.91" y="220">1410 ms</text>
-  </g>
-
-  <text x="20" y="326" font-size="13" fill="#93a4bd">终态参考图（自绘）：环形描边闭合、百分比 100%、四段阶段条全部填满</text>
+  <!-- 阶段条：四段全部填满（条宽按中位耗时占比，段间留缝 6） -->
+  <rect class="seg" data-stage="connect" x="23.00" y="508" width="92.02" height="22" rx="11" fill="#2456E8"/>
+  <rect class="seg" data-stage="auth" x="121.02" y="508" width="131.22" height="22" rx="11" fill="#2456E8"/>
+  <rect class="seg" data-stage="fetch" x="258.24" y="508" width="400.47" height="22" rx="11" fill="#2456E8"/>
+  <rect class="seg" data-stage="render" x="664.72" y="508" width="240.28" height="22" rx="11" fill="#2456E8"/>
+  <!-- 每段：完成对勾、阶段名、中位耗时；三次采样小图例的位置取自页面终态 -->
+  <path d="M27.50 549.50 L30.50 552.50 L36.50 545.50" fill="none" stroke="#2456E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="45.00" y="554" font-size="14" font-weight="550" fill="#15181D">连接</text>
+  <text x="45.00" y="572" font-size="14" fill="#15181D">540 ms</text>
+  <path d="M125.52 549.50 L128.52 552.50 L134.52 545.50" fill="none" stroke="#2456E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="143.02" y="554" font-size="14" font-weight="550" fill="#15181D">鉴权</text>
+  <text x="143.02" y="572" font-size="14" fill="#15181D">770 ms</text>
+  <path d="M262.74 549.50 L265.74 552.50 L271.74 545.50" fill="none" stroke="#2456E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="280.24" y="554" font-size="14" font-weight="550" fill="#15181D">取数</text>
+  <text x="280.24" y="572" font-size="14" fill="#15181D">2350 ms</text>
+  <path d="M669.22 549.50 L672.22 552.50 L678.22 545.50" fill="none" stroke="#2456E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="686.72" y="554" font-size="14" font-weight="550" fill="#15181D">渲染</text>
+  <text x="686.72" y="572" font-size="14" fill="#15181D">1410 ms</text>
+  <line x1="25.00" y1="592" x2="113.02" y2="592" stroke="#D3D8DF" stroke-width="1"/>
+  <line x1="123.02" y1="592" x2="250.24" y2="592" stroke="#D3D8DF" stroke-width="1"/>
+  <line x1="260.24" y1="592" x2="656.72" y2="592" stroke="#D3D8DF" stroke-width="1"/>
+  <line x1="666.72" y1="592" x2="903.00" y2="592" stroke="#D3D8DF" stroke-width="1"/>
+  <circle class="strip-dot" cx="77.16" cy="592" r="3.5" fill="#F3F4F6" stroke="#4A525D" stroke-width="1.5"/>
+  <circle class="strip-dot is-median" cx="86.16" cy="592" r="4" fill="#15181D" stroke="#15181D" stroke-width="1.5"/>
+  <circle class="strip-dot" cx="103.10" cy="592" r="3.5" fill="#F3F4F6" stroke="#4A525D" stroke-width="1.5"/>
+  <circle class="strip-dot" cx="231.89" cy="592" r="3.5" fill="#F3F4F6" stroke="#4A525D" stroke-width="1.5"/>
+  <circle class="strip-dot is-median" cx="240.89" cy="592" r="4" fill="#15181D" stroke="#15181D" stroke-width="1.5"/>
+  <circle class="strip-dot" cx="249.89" cy="592" r="3.5" fill="#F3F4F6" stroke="#4A525D" stroke-width="1.5"/>
+  <circle class="strip-dot" cx="571.48" cy="592" r="3.5" fill="#F3F4F6" stroke="#4A525D" stroke-width="1.5"/>
+  <circle class="strip-dot is-median" cx="616.45" cy="592" r="4" fill="#15181D" stroke="#15181D" stroke-width="1.5"/>
+  <circle class="strip-dot" cx="625.45" cy="592" r="3.5" fill="#F3F4F6" stroke="#4A525D" stroke-width="1.5"/>
+  <circle class="strip-dot" cx="825.72" cy="592" r="3.5" fill="#F3F4F6" stroke="#4A525D" stroke-width="1.5"/>
+  <circle class="strip-dot is-median" cx="851.34" cy="592" r="4" fill="#15181D" stroke="#15181D" stroke-width="1.5"/>
+  <circle class="strip-dot" cx="882.09" cy="592" r="3.5" fill="#F3F4F6" stroke="#4A525D" stroke-width="1.5"/>
+  <!-- 控件成组：播放可用、暂停不可用、重播；右侧图例 -->
+  <rect x="0.5" y="630.5" width="205" height="37" rx="12" fill="#FFFFFF" stroke="#D3D8DF"/>
+  <line x1="68" y1="631" x2="68" y2="667" stroke="#D3D8DF"/>
+  <line x1="136" y1="631" x2="136" y2="667" stroke="#D3D8DF"/>
+  <text x="34" y="654" text-anchor="middle" font-size="14" font-weight="500" fill="#15181D">播放</text>
+  <text x="102" y="654" text-anchor="middle" font-size="14" font-weight="500" fill="#9AA2AD">暂停</text>
+  <text x="171" y="654" text-anchor="middle" font-size="14" font-weight="500" fill="#15181D">重播</text>
+  <text x="224" y="654" font-size="14" fill="#4A525D">已完成</text>
+  <circle cx="766" cy="649" r="3.5" fill="#F3F4F6" stroke="#4A525D" stroke-width="1.5"/>
+  <text x="775" y="654" font-size="13" fill="#4A525D">三次采样</text>
+  <circle cx="856" cy="649" r="4" fill="#15181D"/>
+  <text x="865" y="654" font-size="13" fill="#4A525D">中位数</text>
+  <text x="0" y="708" font-size="12.5" fill="#4A525D">耗时数据由 tools/seedstages.py 合成（种子 20261223），不是真实接口耗时。</text>
 </svg>
