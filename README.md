@@ -24,7 +24,7 @@
 
 ## 判定
 
-在 `task/` 目录下执行 `python 04-rubric/check.py`（需要 Python 3 与 Playwright 含 Chromium）。逐条打印 PASS/FAIL 与实测值，任一条失败退出码非零。
+在 `task/` 目录下执行 `python 04-rubric/check.py`（需要 Python 3 与 Playwright 含 Chromium：`pip install playwright`、`playwright install chromium`；缺依赖时脚本打印安装命令并以非零退出码结束）。逐条打印 PASS/FAIL 与实测值，任一条失败退出码非零。
 
 ## 说明
 
